@@ -14,21 +14,19 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.UserHandle;
-import android.view.LayoutInflater;
 import android.view.MenuItem;
-import android.view.View;
-import android.view.ViewGroup;
 
 import androidx.preference.Preference;
 import androidx.preference.Preference.OnPreferenceChangeListener;
-import androidx.preference.PreferenceFragment;
 import androidx.preference.SwitchPreferenceCompat;
 
 import com.android.bluetooth.bthelper.Constants;
 import com.android.bluetooth.bthelper.R;
 import com.android.bluetooth.bthelper.pods.PodsService;
+import com.android.settingslib.widget.SettingsBasePreferenceFragment;
 
-public class MainSettingsFragment extends PreferenceFragment implements OnPreferenceChangeListener {
+public class MainSettingsFragment extends SettingsBasePreferenceFragment
+        implements OnPreferenceChangeListener {
 
     private SharedPreferences mSharedPrefs;
     private SwitchPreferenceCompat mOnePodModePref;
@@ -77,46 +75,42 @@ public class MainSettingsFragment extends PreferenceFragment implements OnPrefer
             mSelfChange = false;
             return;
         }
-        sp.setChecked(isChecked);
+        if (sp != null) {
+            sp.setChecked(isChecked);
+        }
     }
 
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         addPreferencesFromResource(R.xml.main_settings);
-        final ActionBar mActionBar = getActivity().getActionBar();
-        mActionBar.setDisplayHomeAsUpEnabled(true);
+        final ActionBar actionBar = getActivity() != null ? getActivity().getActionBar() : null;
+        if (actionBar != null) {
+            actionBar.setDisplayHomeAsUpEnabled(true);
+        }
         mSharedPrefs =
-                getContext()
+                requireContext()
                         .getSharedPreferences(Constants.PREFERENCES_BTHELPER, Context.MODE_PRIVATE);
 
-        mOnePodModePref = (SwitchPreferenceCompat) findPreference(Constants.KEY_ONEPOD_MODE);
-        mOnePodModePref.setEnabled(true);
-        mOnePodModePref.setOnPreferenceChangeListener(this);
-        if (PodsService.isSingleDevice()) {
-            getPreferenceScreen().removePreference(mOnePodModePref);
+        mOnePodModePref = findPreference(Constants.KEY_ONEPOD_MODE);
+        if (mOnePodModePref != null) {
+            mOnePodModePref.setEnabled(true);
+            mOnePodModePref.setOnPreferenceChangeListener(this);
+            if (PodsService.isSingleDevice()) {
+                mOnePodModePref.setVisible(false);
+            }
         }
 
-        mAutoPlayPref = (SwitchPreferenceCompat) findPreference(Constants.KEY_AUTO_PLAY);
-        mAutoPlayPref.setEnabled(true);
-        mAutoPlayPref.setOnPreferenceChangeListener(this);
+        mAutoPlayPref = findPreference(Constants.KEY_AUTO_PLAY);
+        if (mAutoPlayPref != null) {
+            mAutoPlayPref.setEnabled(true);
+            mAutoPlayPref.setOnPreferenceChangeListener(this);
+        }
 
-        mAutoPausePref = (SwitchPreferenceCompat) findPreference(Constants.KEY_AUTO_PAUSE);
-        mAutoPausePref.setEnabled(true);
-        mAutoPausePref.setOnPreferenceChangeListener(this);
-    }
-
-    @Override
-    public View onCreateView(
-            LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        final View view =
-                LayoutInflater.from(getContext()).inflate(R.layout.main_settings, container, false);
-        ((ViewGroup) view).addView(super.onCreateView(inflater, container, savedInstanceState));
-        return view;
-    }
-
-    @Override
-    public void onViewCreated(View view, Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
+        mAutoPausePref = findPreference(Constants.KEY_AUTO_PAUSE);
+        if (mAutoPausePref != null) {
+            mAutoPausePref.setEnabled(true);
+            mAutoPausePref.setOnPreferenceChangeListener(this);
+        }
     }
 
     @Override
@@ -152,13 +146,13 @@ public class MainSettingsFragment extends PreferenceFragment implements OnPrefer
         intent.addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY);
         intent.putExtra(Slice.EXTRA_TOGGLE_STATE, extra);
         intent.putExtra(Slice.EXTRA_TOGGLE_STATE, isChecked);
-        getContext().sendBroadcastAsUser(intent, UserHandle.CURRENT);
+        requireContext().sendBroadcastAsUser(intent, UserHandle.CURRENT);
     }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == android.R.id.home) {
-            getActivity().onBackPressed();
+        if (item.getItemId() == android.R.id.home && getActivity() != null) {
+            getActivity().getOnBackPressedDispatcher().onBackPressed();
             return true;
         }
         return false;

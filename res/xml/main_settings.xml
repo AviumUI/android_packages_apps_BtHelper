@@ -8,21 +8,25 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:title="@string/settings_title">
 
-    <SwitchPreferenceCompat
-        android:key="onepod_mode_pref"
-        android:defaultValue="false"
-        android:title="@string/onepod_mode_title" 
-        android:summary="@string/onepod_mode_summary" />
+    <PreferenceCategory
+        android:title="@string/settings_title">
 
-    <SwitchPreferenceCompat
-        android:key="auto_play_pref"
-        android:defaultValue="false"
-        android:title="@string/auto_play_title"
-        android:summary="@string/auto_play_summary" />
+        <SwitchPreferenceCompat
+            android:key="onepod_mode_pref"
+            android:defaultValue="false"
+            android:title="@string/onepod_mode_title"
+            android:summary="@string/onepod_mode_summary" />
 
-    <SwitchPreferenceCompat
-        android:key="auto_pause_pref"
-        android:defaultValue="false"
-        android:title="@string/auto_pause_title"
-        android:summary="@string/auto_pause_summary" />
+        <SwitchPreferenceCompat
+            android:key="auto_play_pref"
+            android:defaultValue="false"
+            android:title="@string/auto_play_title"
+            android:summary="@string/auto_play_summary" />
+
+        <SwitchPreferenceCompat
+            android:key="auto_pause_pref"
+            android:defaultValue="false"
+            android:title="@string/auto_pause_title"
+            android:summary="@string/auto_pause_summary" />
+    </PreferenceCategory>
 </PreferenceScreen>

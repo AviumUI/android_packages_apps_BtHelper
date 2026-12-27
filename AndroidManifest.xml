@@ -74,20 +74,13 @@
             android:name=".settings.MainSettingsActivity"
             android:exported="true"
             android:label="@string/settings_title"
-            android:theme="@style/Theme.SubSettingsBase">
+            android:theme="@style/Theme.SubSettingsBase.Expressive">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 
-        <activity
-            android:name=".settings.MainSettingsFragment"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.android.bluetooth.bthelper.ACTION_PENDING_INTENT" />
-            </intent-filter>
-        </activity>
 
         <!-- AirPods services -->
         <service
