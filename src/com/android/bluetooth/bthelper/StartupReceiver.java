@@ -22,7 +22,6 @@ import android.os.UserHandle;
 import com.android.bluetooth.bthelper.pods.PodsService;
 
 import java.util.HashSet;
-import java.util.Objects;
 import java.util.Set;
 
 public class StartupReceiver extends BroadcastReceiver {
@@ -58,22 +57,53 @@ public class StartupReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (intent == null || context == null) return;
-        if (btActions.contains(Objects.requireNonNull(intent.getAction()))) {
-            try {
-                final int state =
-                        intent.getIntExtra(BluetoothProfile.EXTRA_STATE, BluetoothAdapter.ERROR);
-                final BluetoothDevice device =
-                        intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
-                if (device == null) return;
-                btProfileChanges(context, state, device);
-            } catch (NullPointerException e) {
-                return;
+        final String action = intent.getAction();
+        if (action == null || !btActions.contains(action)) return;
+
+        if (BluetoothAdapter.ACTION_STATE_CHANGED.equals(action)) {
+            final int adapterState =
+                    intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR);
+            if (adapterState == BluetoothAdapter.STATE_OFF
+                    || adapterState == BluetoothAdapter.STATE_TURNING_OFF) {
+                stopPodsService(context);
             }
+            return;
         }
+
+        final BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+        if (BluetoothDevice.ACTION_ACL_DISCONNECTED.equals(action)) {
+            if (device == null || isPods(device)) {
+                stopPodsService(context);
+            }
+            return;
+        }
+        if (BluetoothDevice.ACTION_ACL_CONNECTED.equals(action)) {
+            if (device != null) {
+                startPodsService(context, device);
+            }
+            return;
+        }
+
+        if (device == null) return;
+        final int state;
+        if (BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED.equals(action)) {
+            state = intent.getIntExtra(
+                    BluetoothAdapter.EXTRA_CONNECTION_STATE, BluetoothAdapter.ERROR);
+        } else {
+            state = intent.getIntExtra(BluetoothProfile.EXTRA_STATE, BluetoothAdapter.ERROR);
+        }
+        btProfileChanges(context, state, device);
     }
 
     public static boolean isPods(BluetoothDevice device) {
-        for (ParcelUuid uuid : device.getUuids()) {
+        if (device == null) {
+            return false;
+        }
+        final ParcelUuid[] uuids = device.getUuids();
+        if (uuids == null) {
+            return false;
+        }
+        for (ParcelUuid uuid : uuids) {
             if (PodsUUIDS.contains(uuid)) {
                 return true;
             }

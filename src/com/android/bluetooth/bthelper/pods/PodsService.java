@@ -23,6 +23,7 @@ import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.res.Resources.NotFoundException;
 import android.net.Uri;
@@ -116,28 +117,67 @@ public class PodsService extends Service {
     public PodsService() {}
 
     @Override
+    public void onCreate() {
+        super.onCreate();
+        btReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (intent == null) return;
+                final String action = intent.getAction();
+                if (BluetoothAdapter.ACTION_STATE_CHANGED.equals(action)) {
+                    final int state = intent.getIntExtra(
+                            BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR);
+                    if (state == BluetoothAdapter.STATE_OFF
+                            || state == BluetoothAdapter.STATE_TURNING_OFF) {
+                        stopAirPodsScanner();
+                        stopSelf();
+                    }
+                } else if (BluetoothDevice.ACTION_ACL_DISCONNECTED.equals(action)) {
+                    final BluetoothDevice device =
+                            intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+                    if (device == null || mCurrentDevice == null
+                            || Objects.equals(device, mCurrentDevice)) {
+                        stopAirPodsScanner();
+                        stopSelf();
+                    }
+                }
+            }
+        };
+        final IntentFilter filter = new IntentFilter();
+        filter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
+        filter.addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED);
+        registerReceiver(btReceiver, filter, Context.RECEIVER_EXPORTED);
+    }
+
+    @Override
     public IBinder onBind(Intent intent) {
         return null;
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        try {
+        if (intent != null) {
             final BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
             if (device != null) {
                 mCurrentDevice = device;
                 startAirPodsScanner();
             }
-        } catch (NullPointerException e) {
         }
         return START_STICKY;
     }
 
     @Override
     public void onDestroy() {
-        super.onDestroy();
+        if (btReceiver != null) {
+            try {
+                unregisterReceiver(btReceiver);
+            } catch (IllegalArgumentException ignored) {
+            }
+            btReceiver = null;
+        }
         mCurrentDevice = null;
         stopAirPodsScanner();
+        super.onDestroy();
     }
 
     /**

@@ -63,7 +63,7 @@
         <receiver
             android:name=".slices.SliceBroadcastReceiver"
             android:enabled="true"
-            android:exported="true"
+            android:exported="false"
             android:label="@string/app_name">
             <intent-filter>
                 <action android:name="com.android.bluetooth.bthelper.ACTION_PENDING_INTENT" />
@@ -86,7 +86,7 @@
         <service
             android:name=".pods.PodsService"
             android:enabled="true"
-            android:exported="true" />
+            android:exported="false" />
 
         <receiver
             android:name=".StartupReceiver"
